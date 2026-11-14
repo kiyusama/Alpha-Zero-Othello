@@ -48,6 +48,18 @@ def self_play(net, num_games):
     return data
 
 
+# 回転・反転(8通り)からランダムに1つ
+def augment(board, policy, value):
+    k = random.randrange(4)
+    board = torch.rot90(board, k, (1, 2))
+    grid = torch.rot90(policy[:64].reshape(8, 8), k)
+    if random.random() < 0.5:
+        board = board.flip(2)
+        grid = grid.flip(1)
+
+    return board, torch.cat([grid.flatten(), policy[64:]]), value
+
+
 def train():
     net = Net().to(DEVICE)
     optimizer = torch.optim.Adam(net.parameters(), lr=LR, weight_decay=WEIGHT_DECAY)
@@ -67,7 +79,7 @@ def train():
 
         net.train()
         for _ in range(NUM_STEPS):
-            batch = random.sample(buffer, BATCH_SIZE)
+            batch = [augment(*sample) for sample in random.sample(buffer, BATCH_SIZE)]
             boards = torch.stack([board for board, _, _ in batch]).to(DEVICE)
             policies = torch.stack([policy for _, policy, _ in batch]).to(DEVICE)
             values = torch.tensor([value for _, _, value in batch], dtype=torch.float32).to(DEVICE)
