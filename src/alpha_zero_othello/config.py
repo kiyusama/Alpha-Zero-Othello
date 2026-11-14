@@ -5,7 +5,10 @@ import torch
 DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
 
 # MCTS
+NUM_SIMULATIONS = 100
 C_PUCT = 1.5
+DIRICHLET_ALPHA = 0.3
+DIRICHLET_EPS = 0.25  # ノイズの割合
 
 # 学習
 NUM_ITERATIONS = 100

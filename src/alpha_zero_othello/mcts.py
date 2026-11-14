@@ -2,7 +2,7 @@ import math
 
 import torch
 
-from alpha_zero_othello.config import C_PUCT, DEVICE
+from alpha_zero_othello.config import C_PUCT, DEVICE, DIRICHLET_ALPHA, DIRICHLET_EPS, NUM_SIMULATIONS
 from alpha_zero_othello.model import encode
 from alpha_zero_othello.othello import NUM_ACTIONS
 
@@ -52,9 +52,18 @@ def expand(net, nodes):
     return values
 
 
-def search(net, states, num_simulations=100):
+def search(net, states):
     roots = [Node(state, None) for state in states]
-    for _ in range(num_simulations):
+
+    # ルートを先に展開して、priorにディリクレノイズを混ぜる
+    expand(net, roots)
+    for root in roots:
+        root.n = 1
+        noise = torch.distributions.Dirichlet(torch.full((len(root.children),), DIRICHLET_ALPHA)).sample().tolist()
+        for child, eta in zip(root.children.values(), noise, strict=True):
+            child.prior = (1 - DIRICHLET_EPS) * child.prior + DIRICHLET_EPS * eta
+
+    for _ in range(NUM_SIMULATIONS - 1):
         paths = []
         for root in roots:
             node = root
