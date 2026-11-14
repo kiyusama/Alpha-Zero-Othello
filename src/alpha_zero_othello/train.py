@@ -21,23 +21,30 @@ from alpha_zero_othello.model import Net, encode
 from alpha_zero_othello.othello import Othello
 
 
-def self_play(net):
-    state = Othello()
-    history = []
-    while state.legal_actions():
-        policy = search(net, state)
-        history.append((encode(state), policy))
+def self_play(net, num_games):
+    states = [Othello() for _ in range(num_games)]
+    histories = [[] for _ in range(num_games)]
 
-        action = torch.multinomial(policy, 1).item()
-        state = state.apply(action)
+    # 対局中の番号
+    active = list(range(num_games))
+    while active:
+        policies = search(net, [states[i] for i in active])
+        for i, policy in zip(active, policies, strict=True):
+            histories[i].append((encode(states[i]), policy))
 
-    # 勝敗
-    value = state.result()
+            action = torch.multinomial(policy, 1).item()
+            states[i] = states[i].apply(action)
+        # 終局した対局は外す
+        active = [i for i in active if states[i].legal_actions()]
+
     data = []
-    for board, policy in reversed(history):
-        # 1手ごとにプレイヤーが入れ替わる
-        value *= -1
-        data.append((board, policy, value))
+    for state, history in zip(states, histories, strict=True):
+        # 勝敗
+        value = state.result()
+        for board, policy in reversed(history):
+            # 1手ごとにプレイヤーが入れ替わる
+            value *= -1
+            data.append((board, policy, value))
     return data
 
 
@@ -54,8 +61,7 @@ def train():
     for _ in pbar:
         # BatchNormを推論モードに
         net.eval()
-        for _ in range(NUM_GAMES):
-            buffer += self_play(net)
+        buffer += self_play(net, NUM_GAMES)
         # 古いデータは捨てる
         buffer = buffer[-BUFFER_SIZE:]
 

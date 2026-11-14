@@ -32,39 +32,52 @@ def select(node):
     return best_child
 
 
-def expand(net, node):
-    actions = node.state.legal_actions()
-    # 終局
-    if not actions:
-        return node.state.result()
-
+def expand(net, nodes):
     with torch.no_grad():
-        logits, value = net(encode(node.state).unsqueeze(0).to(DEVICE))
+        logits, values = net(torch.stack([encode(node.state) for node in nodes]).to(DEVICE))
+    logits = logits.cpu()
+    values = values.tolist()
 
-    # 合法手だけ計算
-    priors = torch.softmax(logits[0, actions], dim=0).tolist()
-    for i, action in enumerate(actions):
-        node.children[action] = Node(node.state.apply(action), priors[i])
-    return value.item()
+    for i, node in enumerate(nodes):
+        actions = node.state.legal_actions()
+        # 終局
+        if not actions:
+            values[i] = node.state.result()
+            continue
+
+        # 合法手だけ計算
+        priors = torch.softmax(logits[i, actions], dim=0).tolist()
+        for j, action in enumerate(actions):
+            node.children[action] = Node(node.state.apply(action), priors[j])
+    return values
 
 
-def search(net, state, num_simulations=100):
-    root = Node(state, None)
+def search(net, states, num_simulations=100):
+    roots = [Node(state, None) for state in states]
     for _ in range(num_simulations):
-        node = root
-        path = [node]
-        while node.children:
-            node = select(node)
-            path.append(node)
-        value = expand(net, node)
-        for node in reversed(path):
-            node.n += 1
-            node.w += value
-            # 1手ごとにプレイヤーが入れ替わる
-            value *= -1
+        paths = []
+        for root in roots:
+            node = root
+            path = [node]
+            while node.children:
+                node = select(node)
+                path.append(node)
+            paths.append(path)
+
+        values = expand(net, [path[-1] for path in paths])
+
+        for path, value in zip(paths, values, strict=True):
+            for node in reversed(path):
+                node.n += 1
+                node.w += value
+                # 1手ごとにプレイヤーが入れ替わる
+                value *= -1
 
     # 訪問回数の分布 = policyの教師データ
-    policy = torch.zeros(NUM_ACTIONS)
-    for action, child in root.children.items():
-        policy[action] = child.n
-    return policy / policy.sum()
+    policies = []
+    for root in roots:
+        policy = torch.zeros(NUM_ACTIONS)
+        for action, child in root.children.items():
+            policy[action] = child.n
+        policies.append(policy / policy.sum())
+    return policies
