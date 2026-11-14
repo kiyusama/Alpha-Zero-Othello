@@ -27,7 +27,7 @@ class ResBlock(nn.Module):
 
 
 class Net(nn.Module):
-    def __init__(self, channels=64, num_blocks=6):
+    def __init__(self, channels=128, num_blocks=10):
         super().__init__()
         self.conv = nn.Sequential(
             nn.Conv2d(2, channels, 3, padding=1, bias=False),

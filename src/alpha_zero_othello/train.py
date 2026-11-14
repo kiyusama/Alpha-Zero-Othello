@@ -8,6 +8,7 @@ from tqdm import tqdm
 from alpha_zero_othello.config import (
     BATCH_SIZE,
     BUFFER_SIZE,
+    CHECKPOINT_INTERVAL,
     DEVICE,
     LR,
     MODEL_DIR,
@@ -74,7 +75,7 @@ def train():
     save_dir.mkdir(parents=True, exist_ok=True)
 
     pbar = tqdm(range(NUM_ITERATIONS))
-    for _ in pbar:
+    for i in pbar:
         # BatchNormを推論モードに
         net.eval()
         buffer += self_play(net, NUM_GAMES)
@@ -97,6 +98,9 @@ def train():
 
         pbar.set_postfix(loss=loss.item())
         torch.save(net.state_dict(), save_dir / "model.pt")
+
+        if (i + 1) % CHECKPOINT_INTERVAL == 0:
+            torch.save(net.state_dict(), save_dir / f"model_{i + 1:04d}.pt")
 
 
 if __name__ == "__main__":
