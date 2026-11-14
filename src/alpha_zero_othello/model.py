@@ -7,15 +7,8 @@ from alpha_zero_othello.othello import NUM_ACTIONS
 
 # bitをtensorに
 def encode(state):
-    board = torch.zeros(2, 8, 8)
-    for i in range(64):
-        row = i // 8
-        col = i % 8
-        if state.me & (1 << i):
-            board[0, row, col] = 1
-        if state.opp & (1 << i):
-            board[1, row, col] = 1
-    return board
+    bits = [[(b >> i) & 1 for i in range(64)] for b in (state.me, state.opp)]
+    return torch.tensor(bits, dtype=torch.float32).reshape(2, 8, 8)
 
 
 class ResBlock(nn.Module):

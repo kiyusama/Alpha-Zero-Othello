@@ -22,14 +22,18 @@ class Node:
 # PUCTが最大の子を選ぶ
 def select(node):
     best_score = -math.inf
-    best_child = None
-    for child in node.children.values():
+    best_action = None
+    for action, child in node.children.items():
         # 子のqは相手から見た値なので符号を反転
         score = -child.q() + C_PUCT * child.prior * math.sqrt(node.n) / (1 + child.n)
         if score > best_score:
             best_score = score
-            best_child = child
-    return best_child
+            best_action = action
+
+    child = node.children[best_action]
+    if child.state is None:
+        child.state = node.state.apply(best_action)
+    return child
 
 
 def expand(net, nodes):
@@ -48,7 +52,7 @@ def expand(net, nodes):
         # 合法手だけ計算
         priors = torch.softmax(logits[i, actions], dim=0).tolist()
         for j, action in enumerate(actions):
-            node.children[action] = Node(node.state.apply(action), priors[j])
+            node.children[action] = Node(None, priors[j])
     return values
 
 
