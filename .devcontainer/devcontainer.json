@@ -1,0 +1,27 @@
+{
+  "name": "PyTorch GPU",
+  "build": {
+    "dockerfile": "Dockerfile",
+    "context": ".."
+  },
+  "customizations": {
+    "vscode": {
+      "settings": {
+        "terminal.integrated.defaultProfile.linux": "zsh"
+      },
+      "extensions": [
+        "ms-python.python",
+        "charliermarsh.ruff",
+        "ms-python.mypy-type-checker"
+      ]
+    }
+  },
+  "runArgs": [
+    "--gpus",
+    "all",
+    "--shm-size",
+    "8gb"
+  ],
+  "remoteUser": "ubuntu",
+  "postCreateCommand": "sudo chown -R ubuntu:ubuntu /workspaces && uv sync && uv run pre-commit install"
+}
