@@ -1,23 +1,24 @@
 import random
 from datetime import datetime
-from pathlib import Path
 
 import torch
 import torch.nn.functional as F
 from tqdm import tqdm
 
+from alpha_zero_othello.config import (
+    BATCH_SIZE,
+    BUFFER_SIZE,
+    DEVICE,
+    LR,
+    MODEL_DIR,
+    NUM_GAMES,
+    NUM_ITERATIONS,
+    NUM_STEPS,
+    WEIGHT_DECAY,
+)
 from alpha_zero_othello.mcts import search
 from alpha_zero_othello.model import Net, encode
 from alpha_zero_othello.othello import Othello
-
-NUM_ITERATIONS = 100
-NUM_GAMES = 10  # iterあたりの対局数
-NUM_STEPS = 100  # iterあたりのステップ
-BATCH_SIZE = 64
-BUFFER_SIZE = 20000
-LR = 1e-3
-WEIGHT_DECAY = 1e-4
-MODEL_DIR = Path("runs")
 
 
 def self_play(net):
@@ -41,7 +42,7 @@ def self_play(net):
 
 
 def train():
-    net = Net()
+    net = Net().to(DEVICE)
     optimizer = torch.optim.Adam(net.parameters(), lr=LR, weight_decay=WEIGHT_DECAY)
     buffer = []
 
@@ -61,9 +62,9 @@ def train():
         net.train()
         for _ in range(NUM_STEPS):
             batch = random.sample(buffer, BATCH_SIZE)
-            boards = torch.stack([board for board, _, _ in batch])
-            policies = torch.stack([policy for _, policy, _ in batch])
-            values = torch.tensor([value for _, _, value in batch], dtype=torch.float32)
+            boards = torch.stack([board for board, _, _ in batch]).to(DEVICE)
+            policies = torch.stack([policy for _, policy, _ in batch]).to(DEVICE)
+            values = torch.tensor([value for _, _, value in batch], dtype=torch.float32).to(DEVICE)
 
             logits, value_preds = net(boards)
 

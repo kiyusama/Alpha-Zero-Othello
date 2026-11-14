@@ -2,10 +2,9 @@ import math
 
 import torch
 
+from alpha_zero_othello.config import C_PUCT, DEVICE
 from alpha_zero_othello.model import encode
 from alpha_zero_othello.othello import NUM_ACTIONS
-
-C_PUCT = 1.5
 
 
 class Node:
@@ -40,12 +39,12 @@ def expand(net, node):
         return node.state.result()
 
     with torch.no_grad():
-        logits, value = net(encode(node.state).unsqueeze(0))
+        logits, value = net(encode(node.state).unsqueeze(0).to(DEVICE))
 
     # 合法手だけ計算
-    priors = torch.softmax(logits[0, actions], dim=0)
+    priors = torch.softmax(logits[0, actions], dim=0).tolist()
     for i, action in enumerate(actions):
-        node.children[action] = Node(node.state.apply(action), priors[i].item())
+        node.children[action] = Node(node.state.apply(action), priors[i])
     return value.item()
 
 
