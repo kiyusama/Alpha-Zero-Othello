@@ -37,9 +37,9 @@ def select(node):
 
 
 def expand(net, nodes):
-    with torch.no_grad():
+    with torch.no_grad(), torch.autocast(DEVICE):
         logits, values = net(torch.stack([encode(node.state) for node in nodes]).to(DEVICE))
-    logits = logits.cpu()
+    logits = logits.float().cpu()
     values = values.tolist()
 
     for i, node in enumerate(nodes):
