@@ -19,7 +19,7 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [tool.poe.tasks]
-train = "python -m alpha_zero_othello.train"
+train = "python -X gil=0 -m alpha_zero_othello.train"
 infer = "python -m alpha_zero_othello.infer"
 tb = "tensorboard --logdir logs"
 lint = "ruff check . --fix"

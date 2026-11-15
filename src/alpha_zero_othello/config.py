@@ -12,9 +12,10 @@ DIRICHLET_EPS = 0.25  # ノイズの割合
 
 # 学習
 NUM_ITERATIONS = 500
-NUM_GAMES = 200  # iterあたりの対局数
+NUM_WORKERS = 4
+NUM_GAMES = 200  # スレッドあたりの対局数
 NUM_SAMPLING_MOVES = 30  # 確率サンプリングを使う序盤
-NUM_STEPS = 150  # iterあたりのステップ
+NUM_STEPS = 600  # iterあたりのステップ
 BATCH_SIZE = 256
 BUFFER_SIZE = 500000
 LR = 1e-3

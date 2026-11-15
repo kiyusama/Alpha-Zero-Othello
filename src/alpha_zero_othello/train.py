@@ -1,4 +1,5 @@
 import random
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
 
 import torch
@@ -16,6 +17,7 @@ from alpha_zero_othello.config import (
     NUM_ITERATIONS,
     NUM_SAMPLING_MOVES,
     NUM_STEPS,
+    NUM_WORKERS,
     WEIGHT_DECAY,
 )
 from alpha_zero_othello.mcts import search
@@ -78,7 +80,10 @@ def train():
     for i in pbar:
         # BatchNormを推論モードに
         net.eval()
-        buffer += self_play(net, NUM_GAMES)
+        # スレッドごとに並列自己対局
+        with ThreadPoolExecutor(NUM_WORKERS) as executor:
+            for data in executor.map(lambda _: self_play(net, NUM_GAMES), range(NUM_WORKERS)):
+                buffer += data
         # 古いデータは捨てる
         buffer = buffer[-BUFFER_SIZE:]
 
