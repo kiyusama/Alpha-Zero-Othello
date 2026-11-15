@@ -21,26 +21,29 @@ from alpha_zero_othello.config import (
     NUM_WORKERS,
     WEIGHT_DECAY,
 )
-from alpha_zero_othello.mcts import search
+from alpha_zero_othello.mcts import Node, search
 from alpha_zero_othello.model import Net, encode
 from alpha_zero_othello.othello import Othello
 
 
 def self_play(net, num_games):
     states = [Othello() for _ in range(num_games)]
+    roots = [Node(state, None) for state in states]
     histories = [[] for _ in range(num_games)]
 
     # 対局中の番号
     active = list(range(num_games))
     move = 0
     while active:
-        policies = search(net, [states[i] for i in active])
+        policies = search(net, [roots[i] for i in active])
         for i, policy in zip(active, policies, strict=True):
             histories[i].append((encode(states[i]), policy))
 
             # 序盤は確率サンプリング、以降は最大値の手
             action = torch.multinomial(policy, 1).item() if move < NUM_SAMPLING_MOVES else policy.argmax().item()
             states[i] = states[i].apply(action)
+            # 選んだ手の先の探索木を次の手に引き継ぐ
+            roots[i] = roots[i].children[action]
         # 終局した対局は外す
         active = [i for i in active if states[i].legal_actions()]
         move += 1
