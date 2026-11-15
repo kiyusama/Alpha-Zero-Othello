@@ -11,7 +11,8 @@ from alpha_zero_othello.config import (
     BUFFER_SIZE,
     CHECKPOINT_INTERVAL,
     DEVICE,
-    LR,
+    LR_BEGIN,
+    LR_END,
     MODEL_DIR,
     NUM_GAMES,
     NUM_ITERATIONS,
@@ -69,7 +70,8 @@ def augment(board, policy, value):
 
 def train():
     net = Net().to(DEVICE)
-    optimizer = torch.optim.Adam(net.parameters(), lr=LR, weight_decay=WEIGHT_DECAY)
+    optimizer = torch.optim.Adam(net.parameters(), lr=LR_BEGIN, weight_decay=WEIGHT_DECAY)
+    scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, NUM_ITERATIONS, eta_min=LR_END)
     buffer = []
 
     # チェックポイントの保存先
@@ -102,7 +104,7 @@ def train():
             optimizer.step()
 
         pbar.set_postfix(loss=loss.item())
-        torch.save(net.state_dict(), save_dir / "model.pt")
+        scheduler.step()
 
         if (i + 1) % CHECKPOINT_INTERVAL == 0:
             torch.save(net.state_dict(), save_dir / f"model_{i + 1:04d}.pt")
