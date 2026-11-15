@@ -20,7 +20,7 @@ build-backend = "hatchling.build"
 
 [tool.poe.tasks]
 train = "python -X gil=0 -m alpha_zero_othello.train"
-infer = "python -m alpha_zero_othello.infer"
+play = "python -m alpha_zero_othello.play"
 tb = "tensorboard --logdir logs"
 lint = "ruff check . --fix"
 format = "ruff format ."
