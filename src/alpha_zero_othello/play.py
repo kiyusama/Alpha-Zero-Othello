@@ -1,6 +1,6 @@
 import torch
 
-from alpha_zero_othello.config import DEVICE, MODEL_DIR
+from alpha_zero_othello.config import DEVICE, MODEL_DIR, NUM_PLAY_SIMULATIONS
 from alpha_zero_othello.mcts import Node, search
 from alpha_zero_othello.model import Net
 from alpha_zero_othello.othello import PASS, Othello
@@ -18,7 +18,7 @@ def show(state, black):
             bit = 1 << (row * 8 + col)
             cells.append("X" if x & bit else "O" if o & bit else ".")
         print(row + 1, " ".join(cells))
-    print(f"X(b) {x.bit_count()} - O(w) {o.bit_count()}")
+    print(f"X {x.bit_count()} - O {o.bit_count()}")
 
 
 def play():
@@ -39,7 +39,7 @@ def play():
         elif black:
             action = SQUARES.index(input("player "))
         else:
-            action = search(net, [Node(state, None)])[0].argmax().item()
+            action = search(net, [Node(state, None)], NUM_PLAY_SIMULATIONS, noise=False)[0].argmax().item()
             print("agent", SQUARES[action])
         state = state.apply(action)
         black = not black

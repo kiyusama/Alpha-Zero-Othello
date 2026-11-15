@@ -56,7 +56,7 @@ def expand(net, nodes):
     return values
 
 
-def search(net, roots):
+def search(net, roots, num_simulations=NUM_SIMULATIONS, noise=True):
     fresh = [root for root in roots if not root.children]
     if fresh:
         expand(net, fresh)
@@ -64,16 +64,17 @@ def search(net, roots):
             root.n = 1
 
     # priorにディリクレノイズを混ぜる
-    for root in roots:
-        noise = torch.distributions.Dirichlet(torch.full((len(root.children),), DIRICHLET_ALPHA)).sample().tolist()
-        for child, eta in zip(root.children.values(), noise, strict=True):
-            child.prior = (1 - DIRICHLET_EPS) * child.prior + DIRICHLET_EPS * eta
+    if noise:
+        for root in roots:
+            etas = torch.distributions.Dirichlet(torch.full((len(root.children),), DIRICHLET_ALPHA)).sample().tolist()
+            for child, eta in zip(root.children.values(), etas, strict=True):
+                child.prior = (1 - DIRICHLET_EPS) * child.prior + DIRICHLET_EPS * eta
 
-    for _ in range(NUM_SIMULATIONS - 1):
+    for _ in range(num_simulations - 1):
         paths = []
         for root in roots:
-            # 引き継いだ分と合わせてNUM_SIMULATIONS回まで
-            if root.n >= NUM_SIMULATIONS:
+            # 引き継いだ分と合わせてnum_simulations回まで
+            if root.n >= num_simulations:
                 continue
             node = root
             path = [node]
