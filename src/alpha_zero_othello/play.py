@@ -37,7 +37,10 @@ def play():
             print("pass")
             action = PASS
         elif black:
-            action = SQUARES.index(input("player "))
+            # 合法手が入力されるまで聞き直す
+            while (move := input("player ")) not in [SQUARES[a] for a in actions]:
+                pass
+            action = SQUARES.index(move)
         else:
             action = search(net, [Node(state, None)], NUM_PLAY_SIMULATIONS, noise=False)[0].argmax().item()
             print("agent", SQUARES[action])
