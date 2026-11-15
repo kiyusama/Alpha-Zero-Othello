@@ -111,6 +111,19 @@ def train():
 
         if (i + 1) % CHECKPOINT_INTERVAL == 0:
             torch.save(net.state_dict(), save_dir / f"model_{i + 1:04d}.pt")
+            # 再開用
+            torch.save(
+                {
+                    "iteration": i + 1,
+                    "net": net.state_dict(),
+                    "optimizer": optimizer.state_dict(),
+                    "scheduler": scheduler.state_dict(),
+                    "boards": torch.stack([board for board, _, _ in buffer]).bool(),
+                    "policies": torch.stack([policy for _, policy, _ in buffer]),
+                    "values": torch.tensor([value for _, _, value in buffer], dtype=torch.int8),
+                },
+                save_dir / "model.pt",
+            )
 
 
 if __name__ == "__main__":
