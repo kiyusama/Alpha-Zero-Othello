@@ -24,6 +24,7 @@ def show(state, black):
 def play():
     # 最新のチェックポイント
     path = sorted(MODEL_DIR.glob("*/model_*.pt"))[-1]
+    # path = MODEL_DIR  / "20261115_200938/model_0290.pt"
     net = Net().to(DEVICE)
     net.load_state_dict(torch.load(path, map_location=DEVICE))
     net.eval()

@@ -81,14 +81,15 @@ def train():
     save_dir = MODEL_DIR / f"{datetime.now():%Y%m%d_%H%M%S}"
     save_dir.mkdir(parents=True, exist_ok=True)
 
+    executor = ThreadPoolExecutor(NUM_WORKERS)
+
     pbar = tqdm(range(NUM_ITERATIONS))
     for i in pbar:
         # BatchNormを推論モードに
         net.eval()
         # スレッドごとに並列自己対局
-        with ThreadPoolExecutor(NUM_WORKERS) as executor:
-            for data in executor.map(lambda _: self_play(net, NUM_GAMES), range(NUM_WORKERS)):
-                buffer += data
+        for data in executor.map(lambda _: self_play(net, NUM_GAMES), range(NUM_WORKERS)):
+            buffer += data
         # 古いデータは捨てる
         buffer = buffer[-BUFFER_SIZE:]
 
